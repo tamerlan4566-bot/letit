@@ -1,0 +1,19 @@
+export const CATEGORIES={mind:{label:'Интеллект',subtitle:'Чтение',glyph:'⌕',color:'#ffb020'},body:{label:'Физика',subtitle:'Спорт',glyph:'↗',color:'#00df89'},mastery:{label:'Мастерство',subtitle:'Занятия и проекты',glyph:'◇',color:'#4cc3ff'}};
+export const EVIDENCE=[{id:'reading-300',title:'Читатель',description:'300 страниц чтения',kind:'mind',icon:'▤',target:300,unit:'стр.'},{id:'mastery-10h',title:'Практика',description:'10 часов занятий',kind:'mastery',icon:'⌁',target:600,unit:'мин'},{id:'active-7of10',title:'Ритм',description:'7 активных дней из последних 10',kind:'body',icon:'◷',target:7,unit:'дней'}];
+export function localDate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`}
+export function addDays(dateString,amount){const [y,m,d]=dateString.split('-').map(Number);const dt=new Date(y,m-1,d+amount,12);return localDate(dt)}
+export function dayDistance(from,to){const [fy,fm,fd]=from.split('-').map(Number),[ty,tm,td]=to.split('-').map(Number);return Math.round((Date.UTC(ty,tm-1,td)-Date.UTC(fy,fm-1,fd))/86400000)}
+export function habitProgress(habit,done){const goal=habit.goal.type==='check'?1:Math.max(1,Number(habit.goal.value)||1);return Math.min(Math.max(0,Number(done)||0)/goal,1)}
+export function habitXp(habit,done){return Math.max(0,Number(habit.difficulty)||0)*habitProgress(habit,done)}
+export function dayCategoryXp(state,date,category){const habits=state.habits.filter(h=>h.category===category);const raw=habits.reduce((sum,h)=>sum+habitXp(h,logValue(state,date,h.id)),0);return Math.min(150,raw)}
+export function logValue(state,date,habitId){return state.logs.filter(l=>l.date===date&&l.habitId===habitId).reduce((sum,l)=>sum+(Number(l.done)||0),0)}
+export function totalXp(state,category){const days=new Set(state.logs.map(log=>log.date));let sum=0;for(const date of days)sum+=dayCategoryXp(state,date,category);return sum}
+export function levelInfo(xp){let level=1,remaining=Math.max(0,xp);while(remaining>=xpToNext(level)&&level<10000){remaining-=xpToNext(level);level++}return {level,progress:remaining/Math.max(1,xpToNext(level)),current:remaining,next:xpToNext(level)}}
+export function xpToNext(level){return Math.round(100*Math.pow(level,1.5))}
+export function dayStatus(state,date){const habits=state.habits;const doneCount=habits.filter(h=>habitProgress(h,logValue(state,date,h.id))>=1).length;const active=habits.some(h=>{const done=logValue(state,date,h.id);return h.goal.type==='check'?done>=1:done>=(Number(h.minimum)||1)});return {active,complete:habits.length>0&&doneCount===habits.length,doneCount,total:habits.length}}
+export function impulseAfterSkipped(impulse){return Math.max(10,impulse-10)}
+export function dayXp(state,date,category='all'){return Object.keys(CATEGORIES).filter(c=>category==='all'||c===category).reduce((sum,c)=>sum+dayCategoryXp(state,date,c),0)}
+export function dayMaxXp(state,category='all'){return state.habits.filter(h=>category==='all'||h.category===category).reduce((sum,h)=>sum+Number(h.difficulty||0),0)}
+export function heatLevel(xp,max){if(xp<=0)return 0;if(max<=0)return 0;const ratio=xp/max;return ratio<=.25?1:ratio<=.5?2:ratio<=.75?3:4}
+export function evidenceProgress(state,evidence){if(evidence.id==='reading-300')return Math.min(300,state.logs.reduce((s,l)=>{const h=state.habits.find(x=>x.id===l.habitId);return s+(h?.category==='mind'&&h.goal.type==='minutes'?Number(l.done)||0:0)},0));if(evidence.id==='mastery-10h')return Math.min(600,state.logs.reduce((s,l)=>{const h=state.habits.find(x=>x.id===l.habitId);return s+(h?.category==='mastery'&&h.goal.type==='minutes'?Number(l.done)||0:0)},0));const today=localDate();let count=0;for(let i=0;i<10;i++){const date=addDays(today,-i);if(dayStatus(state,date).active)count++}return Math.min(7,count)}
+export function unlockedEvidence(state,evidence){return evidenceProgress(state,evidence)>=evidence.target}
