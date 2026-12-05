@@ -87,34 +87,6 @@ list.addEventListener('click', (event) => {
 });
 filter.addEventListener('change', render);
 
-$('#export-tasks').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ version: 1, tasks }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `study-tasks-${todayKey}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-$('#import-tasks').addEventListener('click', () => $('#import-tasks-file').click());
-$('#import-tasks-file').addEventListener('change', async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  try {
-    const parsed = JSON.parse(await file.text());
-    if (parsed?.version !== 1 || !Array.isArray(parsed.tasks) || parsed.tasks.some(task => !task || typeof task.id !== 'string' || typeof task.title !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(task.date))) throw new Error('Неверный формат архива.');
-    const replace = confirm('ОК — заменить список заданий. Отмена — объединить с текущим списком.');
-    if (replace) tasks = parsed.tasks;
-    else {
-      const ids = new Set(tasks.map(task => task.id));
-      tasks.push(...parsed.tasks.filter(task => !ids.has(task.id)));
-    }
-    saveTasks();
-    render();
-  } catch (error) { alert(`Не удалось импортировать архив: ${error.message}`); }
-  finally { event.target.value = ''; }
-});
-
 let installPrompt;
 const installHelp = $('#install-help');
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
