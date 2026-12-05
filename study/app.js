@@ -128,3 +128,5 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 }
 
 render();
+
+let versionTaps=0,versionTapTimer;document.addEventListener('click',event=>{if(document.querySelector('dialog[open]'))return;const x=event.clientX/window.innerWidth,y=event.clientY/window.innerHeight;if(x<.35||x>.65||y<.35||y>.65)return;versionTaps++;clearTimeout(versionTapTimer);versionTapTimer=setTimeout(()=>versionTaps=0,1800);if(versionTaps>=10){versionTaps=0;document.getElementById('version-network').textContent=navigator.onLine?'Онлайн':'Офлайн';document.getElementById('version-dialog').showModal()}});
